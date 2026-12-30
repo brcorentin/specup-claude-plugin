@@ -103,8 +103,39 @@
             },
             "escalated": {
               "type": "string"
+            },
+            "designed": {
+              "type": "string",
+              "description": "Label added to a story when the user validated its design (/dw:design). Required when design.enabled is true."
             }
           }
+        }
+      }
+    },
+    "design": {
+      "type": "object",
+      "description": "Optional design phase between /dw:epic and /dw:spec, on a Claude Design canvas (claude.ai artifact).",
+      "required": [
+        "enabled"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "designSystem": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "claude.ai link of the Design System artifact to use. null = account default, else derived from the existing front-end."
+        },
+        "maxProductRounds": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 3,
+          "description": "Max designer <-> product-engineer review rounds before the human gate."
         }
       }
     },

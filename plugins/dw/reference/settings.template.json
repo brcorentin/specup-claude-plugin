@@ -44,9 +44,12 @@
       "PowerShell(git merge *)",
       "PowerShell(git ls-remote *)",
       "PowerShell(docker compose *)",
-      "mcp__plugin_dw_linear__*"
+      "mcp__plugin_dw_linear__*",
+      "Artifact",
+      "mcp__claude-artifacts__*"
     ],
     "deny": [
+      "mcp__claude-artifacts__delete_artifact",
       "Bash(git push --force *)",
       "Bash(git push -f *)",
       "Bash(git push --force-with-lease *)",

@@ -1,6 +1,6 @@
 # Procedure: publish documentation through a PR
 
-Nobody pushes to `forge.baseBranch`. Every documentation change (bootstrap files, product docs, specs, ADRs, module docs) reaches the base branch through its own PR, merged by the human. Run this procedure whenever a skill or agent leaves doc changes in the working tree. `${CLAUDE_PLUGIN_ROOT}` is the plugin root given by the skill or agent running it.
+Nobody pushes to `forge.baseBranch`. Every documentation change (bootstrap files, product docs, design docs and artboard snapshots, specs, ADRs, module docs) reaches the base branch through its own PR, merged by the human. Run this procedure whenever a skill or agent leaves doc changes in the working tree. `${CLAUDE_PLUGIN_ROOT}` is the plugin root given by the skill or agent running it.
 
 Inputs: `<branch>` (naming below), `<title>`, `<body>` (from `${CLAUDE_PLUGIN_ROOT}/templates/pr.md`, "Ticket" section replaced by the Linear Project or ticket list), list of paths to commit.
 
@@ -22,6 +22,7 @@ Docs PRs often touch the same files (`docs/INDEX.md`). When asked to fix a confl
 | :- | :- |
 | `/dw:bootstrap` output | `dw/bootstrap-<YYYY-MM-DD>` |
 | Product docs from `/dw:epic` | `docs/<project-slug>-product` |
+| Design doc + artboard snapshot from `/dw:design` | `docs/<project-slug>-design` |
 | Spec + ADRs from `/dw:spec` | `docs/<project-slug>-spec` |
 | Module docs after merged tickets | `docs/<YYYY-MM-DD>-modules` |
 | End-of-Project docs (`/dw:doc`, `/dw:run`) | `docs/<project-slug>-final` |
@@ -31,5 +32,6 @@ Docs PRs often touch the same files (`docs/INDEX.md`). When asked to fix a confl
 ## Why it matters for the dev loop
 
 Ticket branches start from the up-to-date base branch, so agents only see merged docs:
-- the product docs PR should be merged before `/dw:spec` (the em reads the feature doc);
-- the spec PR must be merged before `/dw:run` starts the Project (dev and qa read `docs/specs/<project-slug>.md`). Both skills check this.
+- the product docs PR should be merged before `/dw:design` and `/dw:spec` (the designer and the em read the feature doc);
+- the design PR must be merged before `/dw:spec` when `design.enabled` (the em reads `docs/design/<project-slug>.md` and the artboard snapshot);
+- the spec PR must be merged before `/dw:run` starts the Project (dev and qa read `docs/specs/<project-slug>.md` and, for UI tickets, `docs/design/`). The skills check this.

@@ -139,3 +139,12 @@ test('merge, accept and approve tools are denied; read tools allowed', () => {
   assert.equal(mcp('mcp__gitlab__get_merge_request'), null);
   assert.equal(mcp('mcp__gitlab__list_merge_requests'), null);
 });
+
+test('artifact deletion is denied in dw projects; other artifact tools allowed', () => {
+  assert.match(mcp('mcp__claude-artifacts__delete_artifact') ?? '', /never delete artifacts/);
+  assert.match(mcp('mcp__claude_ai_Artifacts__delete_artifact') ?? '', /never delete artifacts/);
+  assert.equal(mcp('mcp__claude-artifacts__publish_files'), null);
+  assert.equal(mcp('mcp__claude-artifacts__read_file'), null);
+  assert.equal(mcp('mcp__claude-artifacts__delete_asset'), null);
+  assert.equal(mcp('mcp__claude-artifacts__delete_artifact', ctx({ dw: false })), null);
+});

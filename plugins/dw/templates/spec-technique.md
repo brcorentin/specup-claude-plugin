@@ -12,7 +12,7 @@ Point to code paths instead of pasting code. One spec per Linear Project.
 
 # <Project name> — technical spec
 
-**Linear Project**: <url> · **Stories**: <ID>, <ID> · **ADRs**: `docs/architecture/NNNN-<slug>.md`
+**Linear Project**: <url> · **Stories**: <ID>, <ID> · **Design**: `docs/design/<project-slug>.md` (canvas <url>) or "No design" · **ADRs**: `docs/architecture/NNNN-<slug>.md`
 
 ## 1. Summary
 What will be built, in five lines max, mapped to the stories.
@@ -26,7 +26,13 @@ Entities, columns, constraints, indexes, migrations (file names to create under 
 ### 3.2 API / contracts
 Endpoints or messages: method, path, request, response, errors, auth. Shared types package if any.
 ### 3.3 Front-end
-Routes, components, state, data fetching.
+Derived from the design when there is one. One row per screen of `docs/design/<project-slug>.md` §1:
+
+| Screen (artboard) | Route | Components reused | Components to create | States | Data |
+| :- | :- | :- | :- | :- | :- |
+| Checkout (`checkout.dc.html`) | `/checkout` | `Button`, `FormField` | `CartSummary` | default, empty, error | cart, prices |
+
+Copy comes from the design doc §3, never rewritten here. Without design: routes, components, state, data fetching.
 ### 3.4 Cross-cutting
 Security, permissions, validation, errors, observability, performance, i18n.
 
@@ -37,9 +43,10 @@ Each non-trivial choice links an ADR. Alternatives considered in one line each.
 Per story: which acceptance criteria are covered by unit tests, which by integration tests (real Postgres), fixtures needed. Commands from `workflow.json`.
 
 ## 6. Ticket breakdown
-| Ticket | Title | App label(s) | Blocked by | Stories / AC |
-| :- | :- | :- | :- | :- |
-| <ID> | … | app:api | — | <story ID> AC-1, AC-2 |
+| Ticket | Title | App label(s) | Blocked by | Stories / AC | Artboards |
+| :- | :- | :- | :- | :- | :- |
+| <ID> | … | app:api | — | <story ID> AC-1, AC-2 | — |
+| <ID> | … | app:web | <ID> | <story ID> AC-1 | `checkout`, `checkout-empty` |
 
 Independent tickets first; a ticket is blocked only when it truly needs another one merged.
 

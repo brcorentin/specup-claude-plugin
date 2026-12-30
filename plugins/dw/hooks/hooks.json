@@ -1,5 +1,5 @@
 {
-  "description": "dw guard rails (no force push, no push to the base branch, no deletion outside the repo, no PR merge through MCP) and desktop notifications when a human is needed.",
+  "description": "dw guard rails (no force push, no push to the base branch, no deletion outside the repo, no PR merge through MCP, no artifact deletion) and desktop notifications when a human is needed.",
   "hooks": {
     "PreToolUse": [
       {
@@ -15,7 +15,7 @@
         ]
       },
       {
-        "matcher": "mcp__.*(merge|accept|approve).*",
+        "matcher": "mcp__.*(merge|accept|approve|delete_artifact).*",
         "hooks": [
           {
             "type": "command",
