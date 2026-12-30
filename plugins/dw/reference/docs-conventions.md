@@ -14,6 +14,9 @@ docs/
   architecture/
     overview.md            apps, packages, data flow, external services
     NNNN-<slug>.md         numbered ADRs (templates/adr.md), 0001 first, 4 digits
+  design/
+    <project-slug>.md      one design doc per designed Linear Project (templates/design.md): screens, states, copy, rules
+    <project-slug>/        snapshot of the validated canvas: canvas.json + one <screen-state>.dc.html per artboard
   modules/<name>.md        one file per app or package (templates/doc-module.md), name = apps[].name
   specs/<project-slug>.md  one technical spec per Linear Project (templates/spec-technique.md)
   conventions.md           code, tests, git, naming conventions of this repo
@@ -47,9 +50,10 @@ docs/
    ## product
    - [product/vision.md](product/vision.md) — Problem, users and scope of the product.
    ```
-   Adding, renaming or deleting a doc file updates `INDEX.md` in the same commit.
+   Adding, renaming or deleting a doc file updates `INDEX.md` in the same commit. Exception: the artboard snapshot folder `design/<project-slug>/` gets **one** line for the whole folder ("artboard sources of <Project>"), not one per file.
 7. **Glossary entries**: `**Term** — definition. See: docs/... ` sorted alphabetically.
 8. **No secrets, no personal data**, no environment-specific values (hostnames, tokens).
+9. **Design snapshots are read-only copies.** Files under `design/<project-slug>/` are written only by the designer agent from the validated canvas; nobody edits them by hand. The design doc's frontmatter has an extra `canvas:` key with the claude.ai URL.
 
 ## Reading protocol (all agents)
 

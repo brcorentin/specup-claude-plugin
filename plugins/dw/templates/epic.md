@@ -24,6 +24,8 @@ No implementation details: no tables, endpoints, frameworks, file paths.
 
 **Product docs** — `docs/product/features/<slug>.md`, glossary terms added.
 
+**Design** — Added by the designer after `/dw:design`: canvas URL · `docs/design/<slug>.md`. Absent until then.
+
 ---
 
 # Part 2 — User story issue (one per story, label `labels.story`)
@@ -42,3 +44,6 @@ Title: `<verb> <object>` from the user's point of view, ≤ 70 characters.
 **Out of scope** — What this story explicitly does not cover.
 
 **Glossary** — Domain terms used here that are defined in `docs/glossary.md`.
+
+## Design
+Appended by the designer after the design gate (`/dw:design`), never by the product-engineer: canvas link, artboards of this story (links), states covered, design rules that matter for its criteria. The label `labels.designed` is added at the same time.

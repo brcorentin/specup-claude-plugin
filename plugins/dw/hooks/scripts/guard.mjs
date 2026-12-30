@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // dw guard — PreToolUse hook.
 // Denies: force pushes, pushes to the base branch, deletions outside the repository
-// (Bash / PowerShell tools, in dw projects), and forge MCP tools that merge.
+// (Bash / PowerShell tools, in dw projects), forge MCP tools that merge, and artifact
+// deletion (the design canvases belong to the user).
 // Reads the hook input JSON on stdin, prints a PreToolUse deny decision on stdout.
 // Fails closed: unreadable input or an internal error denies the call.
 
@@ -359,8 +360,12 @@ const MERGE_TOOL = /merge|accept|approve/i;
 const READ_TOOL = /^(list|get|search|read)_|_read$/i;
 const FORGE_SERVER = /^mcp__(plugin_dw_[A-Za-z0-9-]+|forge|[A-Za-z0-9_-]*?(?:github|gitlab|gitea|bitbucket|forgejo)[A-Za-z0-9-]*)__/i;
 
+// Artifact servers (Claude Design canvases, design systems): agents never delete an artifact.
+const ARTIFACT_DELETE = /^mcp__[A-Za-z0-9_-]*artifacts?[A-Za-z0-9_-]*__delete_artifact$/i;
+
 export function checkMcp(toolName) {
   if (!toolName.startsWith('mcp__')) return null;
+  if (ARTIFACT_DELETE.test(toolName)) return `dw agents never delete artifacts (${toolName}). The user deletes a canvas from claude.ai.`;
   const server = FORGE_SERVER.exec(toolName);
   if (!server) return null;
   const tool = toolName.slice(server[0].length);
@@ -372,6 +377,7 @@ export function evaluate(input, ctx) {
   const tool = input.tool_name ?? '';
   if (tool.startsWith('mcp__')) {
     // Merge tools are always blocked on dw's own servers, and on other forge servers in dw projects.
+    // Artifact deletion is blocked in dw projects only.
     if (!tool.startsWith('mcp__plugin_dw_') && !ctx.isDwProject(input.cwd)) return null;
     return checkMcp(tool);
   }

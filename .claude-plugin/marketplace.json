@@ -8,9 +8,9 @@
     {
       "name": "dw",
       "source": "./plugins/dw",
-      "description": "Multi-agent dev workflow: product-engineer, em, dev, qa and doc agents driven by Linear, git and a pluggable forge.",
+      "description": "Multi-agent dev workflow: product-engineer, designer (Claude Design), em, dev, qa and doc agents driven by Linear, git and a pluggable forge.",
       "category": "development",
-      "tags": ["workflow", "linear", "multi-agent", "monorepo", "typescript"]
+      "tags": ["workflow", "linear", "multi-agent", "design", "monorepo", "typescript"]
     }
   ]
 }

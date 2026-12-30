@@ -15,6 +15,9 @@ Write everything, headings included, in workflow.json → language. Drop this co
 | :- | :- |
 | AC-1 | `path/to/file.spec.ts` › "test name" |
 
+## Design
+"none (no UI)", or the artboards implemented (`docs/design/<project-slug>/<file>.dc.html` · [canvas](<URL>#artboard-<stem>)) and the **deviations** from the design with their reason, or "no deviation".
+
 ## Verification
 Commands run locally, all green:
 ```

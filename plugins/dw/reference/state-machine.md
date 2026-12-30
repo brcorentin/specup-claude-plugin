@@ -4,19 +4,24 @@ Status names below are **roles**. The real Linear state names come from `.claude
 
 ```
 backlog ──► productReady ──► todo ──► inProgress ──► inQa ──► readyForReview ──► done
-                                          ▲            │
-                                          │            ▼
-                                          └──────── qaFailed
+                 │                        ▲            │
+                 │ (+ label designed,     │            ▼
+                 │  /dw:design)           └──────── qaFailed
+                 └─────────────────────►
 ```
 
 ## Issue kinds
 
 | Kind | Label role | Created by | Content |
 | :- | :- | :- | :- |
-| User story | `labels.story` | product-engineer | `templates/epic.md` → "User story issue" section |
-| Technical ticket | `labels.ticket` + one app label per impacted app | em | `templates/ticket.md`; sub-issue of its story; `blocked by` relations |
+| User story | `labels.story` (+ `labels.designed` once the design is validated) | product-engineer (design section: designer) | `templates/epic.md` → "User story issue" section |
+| Technical ticket | `labels.ticket` + one app label per impacted app | em | `templates/ticket.md`; sub-issue of its story; `blocked by` relations; Design section |
 
 Only issues labelled `labels.ticket` are picked by `/dw:run`. Stories are never developed directly.
+
+## Design phase (optional, `design.enabled`)
+
+Between `/dw:epic` and `/dw:spec`, `/dw:design` runs the designer on the stories in `productReady`. It changes **no status**: when the user approves the canvas, the designer appends a `## Design` section to each story, adds the label `labels.designed`, posts `[dw:designer] design validated` and snapshots the design into `docs/design/<project-slug>.md` + `docs/design/<project-slug>/`. A Project is **designed** when every story carries `labels.designed` and the design doc exists on the base branch; `/dw:spec` requires it when `design.enabled` is true (the user can explicitly choose to skip). Running `/dw:design` again on a designed Project revises the same canvas and refreshes the snapshot and the stories.
 
 ## Transitions
 
@@ -24,6 +29,7 @@ Only issues labelled `labels.ticket` are picked by `/dw:run`. Stories are never 
 | :- | :- | :- | :- |
 | (new) → `backlog` | product-engineer | Draft Project and stories written in Linear (`/dw:epic`) | — |
 | `backlog` → `productReady` | product-engineer | User approved the Project (gate) | yes |
+| `productReady` (+ label `designed`) | designer | User approved the design (gate, `/dw:design`); status unchanged | yes, `[dw:designer] design validated` |
 | (new) → `backlog` | em | Draft tickets written (`/dw:spec`) | — |
 | `backlog` → `todo` | em | User approved the spec and tickets (gate). Stories of the Project move `productReady` → `todo` at the same time | yes |
 | `backlog` → `todo` (story) | em | **Foundations Project only** (empty-project bootstrap): its single story is created by the em, skips `productReady` and moves with its tickets | yes |
@@ -79,6 +85,7 @@ These first-line prefixes are parsed by `/dw:run` and must be written exactly:
 | `[dw:qa] <inQa name> → <qaFailed name>` | One failed QA iteration. The iteration count of a ticket = number of comments starting with this marker **posted after the last `[dw:run] escalated` comment** (all of them if there is none). |
 | `[dw:run] escalated` | QA loop exhausted; `labels.escalated` added; human needed. Also resets the iteration count for the next attempt. |
 | `[dw:doc] documented` | Ticket already reflected in `docs/modules/` (posted by the doc agent after its PR is opened). |
+| `[dw:designer] design validated` | Posted on a story when the user approved the design; the label `labels.designed` is the state `/dw:spec` checks, this comment is the audit trail (canvas URL, design doc path). |
 
 End-of-Project documentation is tracked in the repo, not in Linear: the doc agent adds `delivered: YYYY-MM-DD` to the frontmatter of `docs/specs/<project-slug>.md` in its `docs/<project-slug>-final` PR. A Project is "documented" when that key is on the base branch, or when a `docs/<project-slug>-final*` branch exists on the remote (PR pending).
 

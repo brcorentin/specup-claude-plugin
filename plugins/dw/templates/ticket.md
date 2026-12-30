@@ -22,6 +22,13 @@ Each criterion is testable and maps to at least one automated test (unit or inte
 - [ ] **AC-2** — Given …, when …, then ….
 - [ ] **AC-3 (edge case)** — ….
 
+## Design
+"none (no UI)" for a ticket without user interface. Otherwise:
+- **Artboards to match**: `docs/design/<project-slug>/<screen-state>.dc.html` · [canvas](<canvas URL>#artboard-<screen-state>) — one line per artboard, with the states in scope.
+- **Copy**: reproduce verbatim the texts of `docs/design/<project-slug>.md` §3 for these screens (or list them here when short).
+- **Rules that apply**: validation and limits, responsive behaviour, accessibility, feedback patterns (from the design doc §4).
+- **Accepted deviations**: decided with the user, or "none". Any other difference is a QA failure.
+
 ## Dependencies
 Blocked by: <ID>, <ID> — or "none". Must match the Linear "blocked by" relations exactly (fallback when relations cannot be read).
 
