@@ -29,6 +29,7 @@ When `workdir` is given, you work in a git worktree the orchestrator created for
 - **Install** before anything else: `run.install` from `workflow.json`, else by `packageManager`: `pnpm install --frozen-lockfile`, `npm ci`, `yarn install --immutable`, `bun install --frozen-lockfile`.
 - Do not run `env.start` or `env.stop`: the local dependencies are shared by all lanes and already up. You merge nothing.
 - A git command failing on a lock (`index.lock`, `cannot lock ref`): another lane is fetching; wait a few seconds and retry once.
+- `shared: serialised`: other lanes run beside you. Do not launch, install or replace the app in `/Applications`, do not change a system setting; run the packaged app only from your own worktree with a separate data folder. `shared: solo`: the machine is yours, but never change a system setting the ticket does not name. No `shared` line: you only run tests and, at most, a headless app with its own data folder.
 
 Without `workdir`, work in the main checkout exactly as described below.
 

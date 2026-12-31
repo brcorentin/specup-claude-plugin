@@ -15,7 +15,7 @@ backlog ──► productReady ──► todo ──► inProgress ──► inQ
 | Kind | Label role | Created by | Content |
 | :- | :- | :- | :- |
 | User story | `labels.story` (+ `labels.designed` once the design is validated) | product-engineer (design section: designer) | `templates/epic.md` → "User story issue" section |
-| Technical ticket | `labels.ticket` + one app label per impacted app | em | `templates/ticket.md`; sub-issue of its story; `blocked by` relations; Design section |
+| Technical ticket | `labels.ticket` + one app label per impacted app | em | `templates/ticket.md`; sub-issue of its story; `blocked by` relations; Design section; optional exact line `Run alone: yes` after the "Apps" line when its manual check needs the whole machine (then `/dw:run` runs it with no other lane) |
 
 Only issues labelled `labels.ticket` are picked by `/dw:run`. Stories are never developed directly.
 
@@ -98,6 +98,7 @@ End-of-Project documentation is tracked in the repo, not in Linear: the doc agen
 - **Base-branch merge before delivery**: when QA ends in `readyForReview` but the branch no longer merges cleanly into the base branch (`git merge-tree --write-tree <remote>/<baseBranch> <branch>` fails), the dev is run again in `resume` mode with `conflict: base`: it merges the base branch, reruns the verification and pushes. The ticket stays in `readyForReview`; no comment is posted; the PR gets a merge commit. The ticket counts as delivered only after this step.
 - A `blocked` lane or an escalation ends the run as before; the other lanes finish their current step first, so their tickets end in `inProgress`, `inQa` or `qaFailed` and are resumed by the next run, in their existing worktree.
 - Dev and QA remain two agents with separate contexts in every lane; QA never sees the dev's reply.
+- Tickets that mention packaging, login items, notifications or installing the app are **serialised**: never two of them at once, other lanes beside them. A ticket with the line `Run alone: yes` is **solo**: nothing else runs. Both are derived from the ticket, not configured.
 
 ## Escalation
 
