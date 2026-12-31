@@ -148,3 +148,26 @@ test('artifact deletion is denied in dw projects; other artifact tools allowed',
   assert.equal(mcp('mcp__claude-artifacts__delete_asset'), null);
   assert.equal(mcp('mcp__claude-artifacts__delete_artifact', ctx({ dw: false })), null);
 });
+
+test('git worktree add/list/prune/remove are allowed under the repo; forced or outside removals denied', () => {
+  const wt = `${ROOT.replace(/\\/g, '/')}/.dw/worktrees/ENG-12`;
+  assert.equal(bash(`git worktree add --no-track -b ENG-12-login ${wt} origin/main`), null);
+  assert.equal(bash('git worktree add .dw/worktrees/ENG-13 ENG-13-signup'), null);
+  assert.equal(bash('git worktree add --track -b ENG-14-x .dw/worktrees/ENG-14 origin/ENG-14-x'), null);
+  assert.equal(bash('git worktree list --porcelain'), null);
+  assert.equal(bash('git worktree prune'), null);
+  assert.equal(bash(`git worktree remove ${wt}`), null);
+  assert.equal(bash('git worktree remove .dw/worktrees/ENG-12'), null);
+  assert.equal(bash(`cd ${wt} && pnpm install --frozen-lockfile && git status --porcelain`), null);
+  assert.equal(bash(`cd ${wt} && git fetch origin && git merge origin/main && git push -u origin ENG-12-login`), null);
+  assert.equal(bash(`git -C ${wt} merge-tree --write-tree origin/main ENG-12-login`), null);
+  assert.match(bash(`git worktree remove --force ${wt}`) ?? '', /--force is forbidden/);
+  assert.match(bash('git worktree remove -f .dw/worktrees/ENG-12') ?? '', /--force is forbidden/);
+  assert.match(bash('git worktree remove --force --force .dw/worktrees/ENG-12') ?? '', /--force is forbidden/);
+  assert.match(bash('git worktree remove ../other') ?? '', /outside the repository/);
+  assert.match(bash(`git worktree add ${OUTSIDE.replace(/\\/g, '/')}/wt -b x origin/main`) ?? '', /outside the repository/);
+  assert.match(bash('git worktree add -b ENG-12-login ~/wt origin/main') ?? '', /outside the repository/);
+  assert.match(bash('git worktree remove $WT') ?? '', /cannot verify/);
+  assert.match(bash(`cd ${wt} && rm -rf ../../../../other`) ?? '', /outside the repository/);
+  assert.equal(bash('git worktree remove --force ../x', ctx({ dw: false })), null);
+});

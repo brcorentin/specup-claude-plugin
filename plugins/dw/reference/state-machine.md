@@ -23,6 +23,8 @@ Only issues labelled `labels.ticket` are picked by `/dw:run`. Stories are never 
 
 Between `/dw:epic` and `/dw:spec`, `/dw:design` runs the designer on the stories in `productReady`. It changes **no status**: when the user approves the canvas, the designer appends a `## Design` section to each story, adds the label `labels.designed`, posts `[dw:designer] design validated` and snapshots the design into `docs/design/<project-slug>.md` + `docs/design/<project-slug>/`. A Project is **designed** when every story carries `labels.designed` and the design doc exists on the base branch; `/dw:spec` requires it when `design.enabled` is true (the user can explicitly choose to skip). Running `/dw:design` again on a designed Project revises the same canvas and refreshes the snapshot and the stories.
 
+**Foundations exception** (empty-project bootstrap): the designer runs in `foundations` mode before any story exists, from the approved vision and ADRs, and writes `docs/design/<foundations-slug>.md` without any Linear write; the em then creates the Foundations story and tickets with their Design sections. No `designed` label is involved, as `/dw:spec` is not used for the Foundations Project.
+
 ## Transitions
 
 | From → To | Who | When | Comment |
@@ -88,6 +90,14 @@ These first-line prefixes are parsed by `/dw:run` and must be written exactly:
 | `[dw:designer] design validated` | Posted on a story when the user approved the design; the label `labels.designed` is the state `/dw:spec` checks, this comment is the audit trail (canvas URL, design doc path). |
 
 End-of-Project documentation is tracked in the repo, not in Linear: the doc agent adds `delivered: YYYY-MM-DD` to the frontmatter of `docs/specs/<project-slug>.md` in its `docs/<project-slug>-final` PR. A Project is "documented" when that key is on the base branch, or when a `docs/<project-slug>-final*` branch exists on the remote (PR pending).
+
+## Parallel lanes (`run.parallel` > 1)
+
+`/dw:run` can build several tickets at once, each in its own git worktree under `run.worktreesDir`. Nothing in this file changes: same statuses, same labels, same comment markers, same iteration formula, one `[dw:dev]` / `[dw:qa]` comment per transition. What a lane adds is one **step**, not a status:
+
+- **Base-branch merge before delivery**: when QA ends in `readyForReview` but the branch no longer merges cleanly into the base branch (`git merge-tree --write-tree <remote>/<baseBranch> <branch>` fails), the dev is run again in `resume` mode with `conflict: base`: it merges the base branch, reruns the verification and pushes. The ticket stays in `readyForReview`; no comment is posted; the PR gets a merge commit. The ticket counts as delivered only after this step.
+- A `blocked` lane or an escalation ends the run as before; the other lanes finish their current step first, so their tickets end in `inProgress`, `inQa` or `qaFailed` and are resumed by the next run, in their existing worktree.
+- Dev and QA remain two agents with separate contexts in every lane; QA never sees the dev's reply.
 
 ## Escalation
 

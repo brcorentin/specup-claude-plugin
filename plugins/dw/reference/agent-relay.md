@@ -6,7 +6,7 @@ Subagents cannot talk to the user. The skill running in the main conversation is
 
 ## Spawn
 
-Use the Agent tool with `subagent_type: "dw:<agent>"` (`dw:product-engineer`, `dw:designer`, `dw:em`, `dw:dev`, `dw:qa`, `dw:doc`), in the foreground (wait for the result). The prompt contains only:
+Use the Agent tool with `subagent_type: "dw:<agent>"` (`dw:product-engineer`, `dw:designer`, `dw:em`, `dw:dev`, `dw:qa`, `dw:doc`), in the foreground (wait for the result). The one exception is `/dw:run` with `run.parallel` > 1: it spawns the agents of a round in one message, in the background, and handles each result as it arrives (`skills/run/SKILL.md`). The prompt contains only:
 
 ```
 mode: <mode>
