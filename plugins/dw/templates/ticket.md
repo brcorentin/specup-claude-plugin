@@ -11,6 +11,7 @@ Why this ticket exists, in 2–4 lines. Story: <story ID>. Spec: `docs/specs/<pr
 
 ## Scope
 - **Apps**: `api` (`apps/api`), …
+- Run alone: yes — <why the manual check needs the whole machine quiet> <!-- only in that case; exact English line, parsed by /dw:run; otherwise drop it -->
 - **Files to create or change** (expected, not exhaustive):
   - `apps/api/src/<module>/<file>.ts` — what changes
   - `apps/api/test/<file>.int-spec.ts` — integration test

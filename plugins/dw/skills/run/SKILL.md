@@ -49,7 +49,8 @@ Pull the base branch in the main checkout: `git pull --ff-only <remote> <baseBra
 4. status `todo` and **ready** per the readiness rule (every `blocked by` issue in status `done`; read relations from Linear, cross-check the ticket's "Dependencies" section and treat the union as blockers) → **dev, mode `new`**, highest priority first (Urgent, High, Medium, Low, No priority), then oldest.
 
 Fill the free lanes (`parallel` minus running lanes) with candidates in that order, subject to *(lanes)*:
-- **Exclusive tickets**: a ticket whose description or Design section mentions packaging, login items, notifications permission, or installing the app on the machine runs **alone**. Start it only when no other lane is running, and start nothing else while it runs. It is still picked in its turn.
+- **Serialised tickets**: a ticket whose description or Design section mentions packaging, login items, notifications or their permission, or installing the app on the machine. They share the machine's singletons (the packaged build, the installed app, the login item, the notification permission), so never run two serialised tickets at the same time, in dev or in QA. Other lanes run beside one: they only run tests and, at most, a headless app with its own data folder. A serialised ticket is still picked in its turn and takes one lane.
+- **Solo tickets**: a ticket whose description contains the exact line `Run alone: yes` (written by the em when a manual check needs the whole machine quiet). Start it only when no other lane is running, and start nothing while it runs. Without that line, a ticket that matches the serialised keywords is serialised, not solo.
 - **Distinct apps**: never start two tickets with the same set of `labels.app` labels in the same round, and prefer tickets touching different apps or packages. Take a same-apps ticket only when no other candidate is ready. A ticket skipped for this reason waits for the next round.
 - A ticket that cannot start this round keeps its place for the next one.
 
@@ -57,7 +58,7 @@ No candidate and no running lane → go to **3. Recap**. No candidate but lanes 
 
 **Branch of an existing ticket** (inQa, qaFailed, inProgress): the branch named in the latest `[dw:dev]` comment, else `git branch -r --list "<remote>/<ID>-*"`, else a local `git branch --list "<ID>-*"`. None found: for `inQa`/`qaFailed`, stop with the reason in the recap (human needed); for `inProgress`, use dev mode `new` instead.
 
-Announce in one line per ticket: ticket ID, title, step (and lane number when `parallel` > 1).
+Announce in one line per ticket: ticket ID, title, step (and, when `parallel` > 1, the lane number plus `serialised` or `solo` when it applies).
 
 ### 2.2 Worktree *(lanes)*
 
@@ -83,6 +84,7 @@ iteration = number of comments starting with "[dw:qa] <inQa name> → <qaFailed 
    mode: new | rework | resume
    branch: <branch>        # rework and resume only
    workdir: <path>         # lanes only
+   shared: serialised | solo   # lanes, serialised or solo tickets only
    ```
    `blocked` → notify, **stop** (2.4). `done` → keep `branch` and `pr`. Do not keep or forward anything else from the dev's reply.
 2. **QA**: spawn `dw:qa` with only
@@ -91,6 +93,7 @@ iteration = number of comments starting with "[dw:qa] <inQa name> → <qaFailed 
    branch: <branch>
    iteration: <iteration + 1>/<qa.maxIterations>
    workdir: <path>         # lanes only
+   shared: serialised | solo   # lanes, serialised or solo tickets only
    ```
    Never pass the dev's summary, reasoning, or reply.
 3. Read the QA status:
@@ -104,6 +107,7 @@ ticket: <ID>
 mode: resume
 branch: <branch>
 workdir: <path>
+shared: serialised | solo   # same as the lane
 conflict: base
 ```
 It merges the base branch, reruns the verification and pushes; the ticket status does not change. `done` → delivered. `blocked` → stop (2.4). This is a step, not a status (state-machine.md).

@@ -31,6 +31,7 @@ When the orchestrator passes `workdir: <absolute path>`, you work in a git workt
 - Do not run `env.start` or `env.stop`: the local dependencies are shared by all lanes and already up.
 - Merging the base branch is **mandatory**: right before opening the PR in `new` mode, and at the start of every `rework` or `resume`: `git fetch <remote>`, `git merge <remote>/<baseBranch>`, resolve, then rerun the verification if the merge brought changes. Never rebase.
 - A git command failing on a lock (`index.lock`, `cannot lock ref`): another lane is fetching; wait a few seconds and retry once.
+- `shared: serialised`: other lanes run beside you. Do not launch, install or replace the app in `/Applications`, do not change a system setting; run the packaged app only from your own worktree with a separate data folder. `shared: solo`: the machine is yours, but never change a system setting the ticket does not name. No `shared` line: you only run tests and, at most, a headless app with its own data folder.
 - `conflict: base` (with `mode: resume`): the branch no longer merges cleanly into the base branch after QA. Do only this: merge `<remote>/<baseBranch>`, resolve, rerun the verification (step 6), commit, push. No status change, no Linear comment, no other change.
 
 Without `workdir`, work in the main checkout exactly as described below.
