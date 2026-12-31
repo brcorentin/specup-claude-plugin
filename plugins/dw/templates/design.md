@@ -8,6 +8,9 @@ updated: YYYY-MM-DD
 <!--
 dw template: design doc, saved as docs/design/<project-slug>.md. Owner: designer.
 Artboard sources are snapshotted next to it in docs/design/<project-slug>/ (canvas.json + *.dc.html).
+Foundations (bootstrap): "Stories" = "Foundations, no stories yet"; §1 lists the app shell, home empty state,
+auth and global-state screens, pattern screens (form, list); §4 "Reuse" becomes "Visual direction" (palette roles,
+type scale, spacing, radii) when no Design System artifact was created.
 Write everything, headings included, in workflow.json → language. Drop this comment.
 No implementation details: no component names of the code base, no framework, no API.
 -->

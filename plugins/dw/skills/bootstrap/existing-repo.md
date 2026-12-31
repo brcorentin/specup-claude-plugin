@@ -32,6 +32,13 @@ Collect facts; cite the file each fact comes from. Do not guess: unknown stays `
 5. Labels: plan to create the missing ones: `dw:story`, `dw:ticket`, `dw:escalated`, `dw:designed` (when the design phase is enabled, below), and one `app:<name>` per app (team labels).
 6. Recommend in the checklist: GitHub integration enabled with "move to Done on PR merge", and "auto-close parent issues".
 7. **Design phase**: ask whether to enable it (`design.enabled`). Recommend **yes** when the scan found a front-end app (Next.js, React, Vue, mobile…), **no** for an API-only repo. Explain in two lines: the designer agent designs screens on a Claude Design canvas (claude.ai artifact, private to the user's account) between `/dw:epic` and `/dw:spec`, and it requires Claude Code logged in with a claude.ai account (not an API key). If enabled, ask for an optional claude.ai Design System artifact link (`design.designSystem`, `null` if none) and keep `design.maxProductRounds: 3`. In update mode, propose the current values.
+8. **Design system from the code** (design phase enabled, no link given, a front-end app exists, artifact tools available): offer to have the designer capture the product's existing visual language (tokens, components, patterns found in the code) as a claude.ai Design System artifact, so that every later `/dw:design` stays consistent with the current UI. If the user accepts, spawn `dw:designer` now with
+   ```
+   mode: system
+   language: <user's language>
+   apps: <front-end apps: name and path>
+   ```
+   Relay `needs_input`; on `draft_ready` show the artifact URL and the summary (tokens, components, gaps) and run the gate (this is the designer's own gate: the artifact is private to the user, nothing else is written); on `done`, `design.designSystem` = the returned URL, and `architecture/overview.md` (C.4) gets a "Design system" line with that link. If the user declines, `design.designSystem: null`.
 
 ## C. Build the proposal (nothing written yet)
 

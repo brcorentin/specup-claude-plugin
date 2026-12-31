@@ -23,6 +23,8 @@ Only issues labelled `labels.ticket` are picked by `/dw:run`. Stories are never 
 
 Between `/dw:epic` and `/dw:spec`, `/dw:design` runs the designer on the stories in `productReady`. It changes **no status**: when the user approves the canvas, the designer appends a `## Design` section to each story, adds the label `labels.designed`, posts `[dw:designer] design validated` and snapshots the design into `docs/design/<project-slug>.md` + `docs/design/<project-slug>/`. A Project is **designed** when every story carries `labels.designed` and the design doc exists on the base branch; `/dw:spec` requires it when `design.enabled` is true (the user can explicitly choose to skip). Running `/dw:design` again on a designed Project revises the same canvas and refreshes the snapshot and the stories.
 
+**Foundations exception** (empty-project bootstrap): the designer runs in `foundations` mode before any story exists, from the approved vision and ADRs, and writes `docs/design/<foundations-slug>.md` without any Linear write; the em then creates the Foundations story and tickets with their Design sections. No `designed` label is involved, as `/dw:spec` is not used for the Foundations Project.
+
 ## Transitions
 
 | From → To | Who | When | Comment |

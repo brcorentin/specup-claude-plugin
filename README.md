@@ -105,7 +105,7 @@ Le push et le pull n'utilisent pas ce token : ils passent par tes identifiants g
 
 | Commande | Rôle | Gate humain |
 | :- | :- | :- |
-| `/dw:bootstrap` | Repo existant : scanne et génère `CLAUDE.md`, `.claude/workflow.json`, `.claude/settings.json`, `docs/`, labels Linear, et te fait choisir le Project Linear de travail (existant, nouveau, ou aucun). Projet vide : discovery produit, ADR de stack, puis tickets Fondations dans un Project existant ou créé (« Fondations » proposé). | Validation avant écriture ; validation de la stack avant tout code |
+| `/dw:bootstrap` | Repo existant : scanne et génère `CLAUDE.md`, `.claude/workflow.json`, `.claude/settings.json`, `docs/`, labels Linear, et te fait choisir le Project Linear de travail (existant, nouveau, ou aucun) ; avec la phase design, propose de capturer le langage visuel existant dans un artifact Design System. Projet vide : discovery produit, ADR de stack, **design des fondations** (design system, shell applicatif, états globaux) si la phase design est activée, puis tickets Fondations dans un Project existant ou créé (« Fondations » proposé). | Validation avant écriture ; validation de la stack avant tout code ; validation du design des fondations |
 | `/dw:epic` | Session avec le product-engineer → Project Linear + user stories | Validation du Project |
 | `/dw:design <project> [changements]` | (si `design.enabled`) Le designer conçoit écrans, états et parcours sur un canvas Claude Design, itère avec le product-engineer (≤ `design.maxProductRounds`), puis te soumet le canvas. À l'approbation : snapshot dans `docs/design/`, section « Design » et label `dw:designed` sur chaque story. Relancé sur un Project déjà designé, il révise le même canvas. | Validation du canvas |
 | `/dw:spec <project>` | L'em écrit la spec technique, les ADR et les tickets (section Design par ticket, dérivée du design validé) | Validation avant le dev |
@@ -127,7 +127,11 @@ Depuis le 14 décembre 2026, Claude Design n'existe plus comme produit autonome 
 4. `/dw:spec` exige ce label (sauf refus explicite pour un Project sans UI) : l'em dérive la section front de la spec et la section **Design** de chaque ticket (artboards à respecter, textes, règles, écarts acceptés).
 5. `/dw:run` : le dev implémente en suivant les artboards avec les composants et conventions de l'app (jamais en collant le HTML du canvas) et documente tout écart dans la PR ; la QA compare élément par élément (présence, ordre, textes mot pour mot, états, contrôles accessibles) et fait échouer tout écart non documenté.
 
-Configuration dans `.claude/workflow.json` : `design.enabled`, `design.designSystem` (lien d'un artifact « Design System » claude.ai, ou `null`), `design.maxProductRounds`, et le label `linear.labels.designed`. `/dw:bootstrap` pose la question (recommandé « oui » dès qu'une app front existe). Les agents ne changent jamais le partage d'un canvas et ne suppriment jamais d'artifact (hook + liste d'autorisations).
+Configuration dans `.claude/workflow.json` : `design.enabled`, `design.designSystem` (lien d'un artifact « Design System » claude.ai, ou `null`), `design.maxProductRounds`, et le label `linear.labels.designed`. `/dw:bootstrap` pose la question (recommandé « oui » dès qu'une app front existe).
+
+Au bootstrap, le design n'attend pas le premier `/dw:epic` :
+- **projet vide** : après la validation de l'architecture, le designer conçoit les fondations visuelles (design system en artifact claude.ai si tu l'acceptes, shell applicatif, écran d'accueil vide, authentification si prévue, états globaux, écrans de patterns formulaire et liste), revus par le product-engineer puis par toi. L'em s'en sert pour écrire les tickets Fondations du front (tokens et thème, shell, composants de base) avec leur section Design ;
+- **repo existant** : le designer peut capturer le langage visuel déjà en place (tokens, composants, patterns lus dans le code) dans un artifact Design System, qui devient `design.designSystem`. Les agents ne changent jamais le partage d'un canvas et ne suppriment jamais d'artifact (hook + liste d'autorisations).
 
 Détails : `plugins/dw/reference/` (schéma de `workflow.json`, machine à états Linear, conventions de documentation, adaptateurs forge).
 
