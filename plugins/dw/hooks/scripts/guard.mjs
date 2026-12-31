@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // dw guard — PreToolUse hook.
 // Denies: force pushes, pushes to the base branch, deletions outside the repository
-// (Bash / PowerShell tools, in dw projects), forge MCP tools that merge, and artifact
-// deletion (the design canvases belong to the user).
+// (Bash / PowerShell tools, in dw projects), forced worktree removal and worktrees
+// outside the repository, forge MCP tools that merge, and artifact deletion (the
+// design canvases belong to the user).
 // Reads the hook input JSON on stdin, prints a PreToolUse deny decision on stdout.
 // Fails closed: unreadable input or an internal error denies the call.
 
@@ -229,8 +230,8 @@ function isInside(child, parent) {
 const DELETE_COMMANDS = new Set(['rm', 'rmdir', 'unlink', 'shred', 'del', 'erase', 'rd', 'remove-item', 'ri', 'rimraf', 'del-cli', 'trash', 'trash-put']);
 const PS_PATH_PARAMS = new Set(['-path', '-literalpath', '-lp']);
 
-function checkGitPush(args, ctx, cwd) {
-  // args: words after "git"
+// Skips the global git options; returns the subcommand index and the effective cwd.
+function gitSubcommand(args, cwd) {
   let i = 0;
   let gitCwd = cwd;
   while (i < args.length && args[i].startsWith('-')) {
@@ -239,6 +240,12 @@ function checkGitPush(args, ctx, cwd) {
     if (a === '-c' || a === '--git-dir' || a === '--work-tree' || a === '--namespace') { i += 2; continue; }
     i++;
   }
+  return { i, gitCwd };
+}
+
+function checkGitPush(args, ctx, cwd) {
+  // args: words after "git"
+  const { i, gitCwd } = gitSubcommand(args, cwd);
   if (args[i] !== 'push') return null;
   const rest = args.slice(i + 1);
 
@@ -287,6 +294,38 @@ function checkGitPush(args, ctx, cwd) {
 
   if (targets.includes(base)) {
     return `pushing to the base branch "${base}" is forbidden in dw projects. Push the ticket branch and open a PR.`;
+  }
+  return null;
+}
+
+// git worktree: add, list, prune and a plain remove are allowed. A forced remove
+// deletes uncommitted work; a worktree path outside the repository is not ours.
+const WORKTREE_PATH_OPTS = new Set(['-b', '-B', '--reason', '--orphan']);
+
+function checkGitWorktree(args, root, cwd) {
+  const { i, gitCwd } = gitSubcommand(args, cwd);
+  if (args[i] !== 'worktree') return null;
+  const sub = args[i + 1];
+  const rest = args.slice(i + 2);
+  if (sub !== 'remove' && sub !== 'add' && sub !== 'move') return null;
+  if (sub === 'remove' && rest.some((a) => a === '--force' || (/^-[A-Za-z]+$/.test(a) && a.includes('f')))) {
+    return 'git worktree remove --force is forbidden in dw projects: it discards uncommitted work. Commit or clean the worktree, then remove it without --force.';
+  }
+  if (!root) return null;
+  const paths = [];
+  for (let k = 0; k < rest.length; k++) {
+    const a = rest[k];
+    if (a === '--') { paths.push(...rest.slice(k + 1)); break; }
+    if (a.startsWith('-')) { if (WORKTREE_PATH_OPTS.has(a)) k++; continue; }
+    paths.push(a);
+  }
+  // add: <path> [<commit-ish>]; move: <worktree> <new-path>; remove: <worktree>
+  const targets = sub === 'add' ? paths.slice(0, 1) : paths;
+  for (const t of targets) {
+    const resolved = resolveTarget(t, gitCwd);
+    if (resolved === null) return `cannot verify that worktree "${t}" is inside the repository (unresolved variable). Use a path under the repository.`;
+    if (!isInside(resolved, normalizePath(root))) return `worktree "${t}" is outside the repository (${root}). dw worktrees live under run.worktreesDir.`;
+    if (resolved === normalizePath(root)) return 'the repository root cannot be used as a worktree target.';
   }
   return null;
 }
@@ -342,7 +381,7 @@ export function checkShell(command, ctx, startCwd, root = ctx.repoRoot(startCwd)
       continue;
     }
     if (cmd === 'git') {
-      const reason = checkGitPush(args, ctx, cwd);
+      const reason = checkGitPush(args, ctx, cwd) ?? checkGitWorktree(args, root, cwd);
       if (reason) return reason;
       continue;
     }

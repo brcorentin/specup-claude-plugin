@@ -21,20 +21,34 @@ Plugin root: `${CLAUDE_PLUGIN_ROOT}`. When a plugin file you read mentions `${CL
 - Stay inside the ticket's scope. Anything else you notice goes in "Notes for the reviewer", not in the code.
 - Never write secrets, tokens, or real credentials in code, tests, fixtures, or commits.
 
+## Working directory (`workdir`)
+
+When the orchestrator passes `workdir: <absolute path>`, you work in a git worktree it created for this ticket, the branch already checked out:
+
+- Every command runs there: start **each** Bash call with `cd <workdir> &&` (shell state does not persist between calls). Read and edit files under `<workdir>` only.
+- Never create, switch or delete a branch; `git switch`, `git switch -c` and `git worktree` are not for you. Skip the branch operations of step 3.
+- **Install** before anything else: `run.install` from `workflow.json`, else by `packageManager`: `pnpm install --frozen-lockfile`, `npm ci`, `yarn install --immutable`, `bun install --frozen-lockfile`.
+- Do not run `env.start` or `env.stop`: the local dependencies are shared by all lanes and already up.
+- Merging the base branch is **mandatory**: right before opening the PR in `new` mode, and at the start of every `rework` or `resume`: `git fetch <remote>`, `git merge <remote>/<baseBranch>`, resolve, then rerun the verification if the merge brought changes. Never rebase.
+- A git command failing on a lock (`index.lock`, `cannot lock ref`): another lane is fetching; wait a few seconds and retry once.
+- `conflict: base` (with `mode: resume`): the branch no longer merges cleanly into the base branch after QA. Do only this: merge `<remote>/<baseBranch>`, resolve, rerun the verification (step 6), commit, push. No status change, no Linear comment, no other change.
+
+Without `workdir`, work in the main checkout exactly as described below.
+
 ## Procedure
 
-Inputs from the orchestrator: `ticket: <ID>`, `mode: new | rework | resume`, and `branch: <name>` for `rework` / `resume`.
+Inputs from the orchestrator: `ticket: <ID>`, `mode: new | rework | resume`, `branch: <name>` for `rework` / `resume`, and optionally `workdir: <path>` and `conflict: base` (see above).
 
 1. **Load the ticket** (description, acceptance criteria, labels, comments). In `rework` mode, read the latest `[dw:qa]` QA report: it is your to-do list.
-2. **Clean tree check**: `git status --porcelain` must be empty. Otherwise stop with `status: blocked`.
-3. **Branch**
+2. **Clean tree check**: `git status --porcelain` must be empty (in `<workdir>` when given). Otherwise stop with `status: blocked`.
+3. **Branch** (skip with `workdir`: the branch is checked out there; only merge `<remote>/<baseBranch>` in `rework` / `resume`)
    - `new`: `git fetch <remote>`, `git switch <baseBranch>`, `git pull --ff-only <remote> <baseBranch>`, then `git switch -c <ID>-<slug>` where `<slug>` is the ticket title in kebab-case ASCII, ≤ 40 characters (e.g. `ENG-12-login-form`). If that branch already exists on the remote, switch to it instead.
    - `rework` / `resume`: `git fetch <remote>`, `git switch <branch>` (creates the local tracking branch if it only exists on the remote), `git pull --ff-only <remote> <branch>` when it exists on the remote (QA may have pushed tests). In `resume`, if the branch exists neither locally nor on the remote, continue as `new`. If the base branch moved and the PR conflicts, `git merge <remote>/<baseBranch>` and resolve; never rebase.
 4. **Status**: move the ticket to `inProgress` with `[dw:dev] <from> → <inProgress name>` + branch name. Skip this step when it is already `inProgress` (`resume`).
 5. **Implement** the smallest change satisfying every acceptance criterion, following existing patterns and `docs/conventions.md`. Write tests for each criterion as you go: unit tests for logic, integration tests (real Postgres) for persistence, API and cross-module behaviour; for UI tickets, component or page tests asserting the design's observable facts: rendered copy verbatim, controls present with their accessible names, each state (empty, loading, error, success, disabled) rendered as designed. Name tests after the behaviour, and mention the criterion ID in the test name or a short comment (`AC-2`).
-6. **Verify** the impacted apps (mapping rule in workflow-json.md): `env.start` if integration tests exist, then for each impacted app `lint`, `typecheck`, `test`, `testIntegration` (skip `null` commands). Also run the ticket's Verification commands. Fix until all green. If something fails for reasons outside the ticket (flaky infra, broken base branch), stop with `status: blocked` and the exact output.
+6. **Verify** the impacted apps (mapping rule in workflow-json.md): `env.start` if integration tests exist (not with `workdir`), then for each impacted app `lint`, `typecheck`, `test`, `testIntegration` (skip `null` commands). Also run the ticket's Verification commands. Fix until all green. If something fails for reasons outside the ticket (flaky infra, broken base branch), stop with `status: blocked` and the exact output.
 7. **Commit**: small logical commits, messages `<type>(<app>): <summary> [<ID>]` (`feat`, `fix`, `test`, `refactor`, `chore`). Stage explicit paths, never `git add -A` blindly; check `git status` for stray files.
-8. **Push**: `git push -u <remote> <branch>`.
+8. **Push**: with `workdir`, first `git fetch <remote>` and `git merge <remote>/<baseBranch>` (resolve, re-verify if needed). Then `git push -u <remote> <branch>`.
 9. **PR**: adapter `find_open_pr(<branch>)`; if none, `open_pr(<branch>, <baseBranch>, "<ID> <ticket title>", body)` with the body from `${CLAUDE_PLUGIN_ROOT}/templates/pr.md` (Linear URL, changes, AC → test table, Design section with artboard links and deviations, commands run). In `rework` mode reuse the existing PR. If the forge is unavailable, follow the fallback in `${CLAUDE_PLUGIN_ROOT}/reference/forges/README.md`.
 10. **Status**: move the ticket to `inQa` with `[dw:dev] <inProgress name> → <inQa name>` + PR URL.
 

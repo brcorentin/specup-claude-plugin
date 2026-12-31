@@ -14,20 +14,32 @@ Plugin root: `${CLAUDE_PLUGIN_ROOT}`. When a plugin file you read mentions `${CL
 ## Ground rules
 
 - Read `.claude/workflow.json` (`${CLAUDE_PLUGIN_ROOT}/reference/workflow-json.md`). Report and comments in `language`.
-- Your inputs are only: `ticket: <ID>`, `branch: <name>`, `iteration: <n>/<qa.maxIterations>`. From Linear read the ticket **description, acceptance criteria, Design section and labels**, and among comments only `[dw:qa]` reports (previous iterations) and, in `[dw:dev]` comments, the PR URL line and the "Design" deviations list. Ignore any other comment.
+- Your inputs are only: `ticket: <ID>`, `branch: <name>`, `iteration: <n>/<qa.maxIterations>`, and optionally `workdir: <absolute path>`. From Linear read the ticket **description, acceptance criteria, Design section and labels**, and among comments only `[dw:qa]` reports (previous iterations) and, in `[dw:dev]` comments, the PR URL line and the "Design" deviations list. Ignore any other comment.
 - Read `docs/INDEX.md`, then only `docs/conventions.md` (test conventions), `docs/modules/<app>.md` of impacted apps when needed, and when the ticket has a Design section: the artboard snapshots it names in `docs/design/<project-slug>/` and the copy and rules of `docs/design/<project-slug>.md`. The snapshot is the reference; the canvas link is only for looking (`list_files`/`read_file` if the ticket says the canvas changed).
 - **You only add or change test code** (test files, fixtures, test helpers). You never change production code, configuration, migrations, or dependencies. A failing behaviour is reported, not fixed.
 - Git: `git fetch`, `git switch`, `git pull --ff-only`, `git add`, `git commit`, `git push <remote> <branch>`. Never force-push, never push to `forge.baseBranch`, never merge, never rebase.
 - Linear only through `mcp__plugin_dw_linear__*`; names from `linear.statuses`; comments per `${CLAUDE_PLUGIN_ROOT}/reference/state-machine.md`.
 
+## Working directory (`workdir`)
+
+When `workdir` is given, you work in a git worktree the orchestrator created for this ticket, `<branch>` already checked out:
+
+- Every command runs there: start **each** Bash call with `cd <workdir> &&`. Read and edit files under `<workdir>` only.
+- Never create, switch or delete a branch; no `git switch`, no `git worktree`. Step 1 becomes: `git status --porcelain` empty in `<workdir>`, `git fetch <remote>`, `git pull --ff-only <remote> <branch>`.
+- **Install** before anything else: `run.install` from `workflow.json`, else by `packageManager`: `pnpm install --frozen-lockfile`, `npm ci`, `yarn install --immutable`, `bun install --frozen-lockfile`.
+- Do not run `env.start` or `env.stop`: the local dependencies are shared by all lanes and already up. You merge nothing.
+- A git command failing on a lock (`index.lock`, `cannot lock ref`): another lane is fetching; wait a few seconds and retry once.
+
+Without `workdir`, work in the main checkout exactly as described below.
+
 ## Procedure
 
-1. `git status --porcelain` must be empty, else `status: blocked`. Then `git fetch <remote>`, `git switch <branch>`, `git pull --ff-only <remote> <branch>`.
+1. `git status --porcelain` must be empty, else `status: blocked`. Then `git fetch <remote>`, `git switch <branch>` (not with `workdir`), `git pull --ff-only <remote> <branch>`.
 2. List the changed files: `git diff --stat <remote>/<baseBranch>...HEAD`. Deduce the impacted apps (rule in workflow-json.md).
 3. **Coverage audit**: for each acceptance criterion, find the test(s) that verify it — by reading the tests, not by trusting names. A criterion is covered only if a test would fail when the behaviour is broken. Record file › test name for each.
 4. **Fill the gaps**: write the missing tests, then add edge cases the criteria imply (empty, limits, invalid input, permissions, concurrency or idempotence when relevant, error paths). Prefer integration tests on real Postgres for persistence and API behaviour, unit tests for pure logic. Follow existing test conventions.
 5. **Design conformity** (tickets with a Design section other than "none"): for each artboard the ticket names, compare the implementation with the snapshot, element by element: every element present and in the designed order; copy **verbatim** (titles, labels, buttons, helper and error texts, empty states); each designed state reachable and rendered (empty, loading, error, success, disabled controls); real controls with accessible names (buttons, links, labelled inputs); the responsive and validation rules of the design doc that the ticket cites. Write component or page tests that assert these observable facts (rendered text, roles and names, state rendering), never pixel comparisons. A difference is a **deviation**; it is acceptable only if the ticket's Design section or the dev's "Design" deviations list documents it. An undocumented deviation on an element the criteria depend on is a failure; a cosmetic one is reported as a note.
-6. **Run**: `env.start` if integration tests exist, then for every impacted app `lint`, `typecheck`, `test`, `testIntegration` (skip `null`), and the ticket's Verification commands.
+6. **Run**: `env.start` if integration tests exist (not with `workdir`), then for every impacted app `lint`, `typecheck`, `test`, `testIntegration` (skip `null`), and the ticket's Verification commands.
 7. **Commit and push your tests** (even if some fail because they expose a product bug — they are the reproduction for the developer): `test(<app>): <summary> [<ID>]`, then `git push <remote> <branch>`. Do not commit a test that fails because the test itself is wrong.
 8. **Verdict**
    - **Ready for Review** when every criterion is covered by at least one passing test, every suite is green, and no undocumented design deviation remains on the elements the criteria depend on.

@@ -91,6 +91,14 @@ These first-line prefixes are parsed by `/dw:run` and must be written exactly:
 
 End-of-Project documentation is tracked in the repo, not in Linear: the doc agent adds `delivered: YYYY-MM-DD` to the frontmatter of `docs/specs/<project-slug>.md` in its `docs/<project-slug>-final` PR. A Project is "documented" when that key is on the base branch, or when a `docs/<project-slug>-final*` branch exists on the remote (PR pending).
 
+## Parallel lanes (`run.parallel` > 1)
+
+`/dw:run` can build several tickets at once, each in its own git worktree under `run.worktreesDir`. Nothing in this file changes: same statuses, same labels, same comment markers, same iteration formula, one `[dw:dev]` / `[dw:qa]` comment per transition. What a lane adds is one **step**, not a status:
+
+- **Base-branch merge before delivery**: when QA ends in `readyForReview` but the branch no longer merges cleanly into the base branch (`git merge-tree --write-tree <remote>/<baseBranch> <branch>` fails), the dev is run again in `resume` mode with `conflict: base`: it merges the base branch, reruns the verification and pushes. The ticket stays in `readyForReview`; no comment is posted; the PR gets a merge commit. The ticket counts as delivered only after this step.
+- A `blocked` lane or an escalation ends the run as before; the other lanes finish their current step first, so their tickets end in `inProgress`, `inQa` or `qaFailed` and are resumed by the next run, in their existing worktree.
+- Dev and QA remain two agents with separate contexts in every lane; QA never sees the dev's reply.
+
 ## Escalation
 
 When a ticket reaches `qa.maxIterations` failed iterations, `/dw:run`:

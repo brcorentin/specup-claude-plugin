@@ -42,7 +42,7 @@ Collect facts; cite the file each fact comes from. Do not guess: unknown stays `
 
 ## C. Build the proposal (nothing written yet)
 
-1. **`.claude/workflow.json`**: per the schema, `language` = the user's language, Linear mapping (`linear.project` = the chosen or planned Project name, or `null`; `linear.labels.designed` when the design phase is enabled), forge, package manager, monorepo tool, env, apps with commands, `design` (`enabled`, `designSystem`, `maxProductRounds`, from B.7), `qa.maxIterations: 3`, `docs.root: "docs"`. Validate it mentally against `workflow.schema.json` (all required keys, no extra keys).
+1. **`.claude/workflow.json`**: per the schema, `language` = the user's language, Linear mapping (`linear.project` = the chosen or planned Project name, or `null`; `linear.labels.designed` when the design phase is enabled), forge, package manager, monorepo tool, env, apps with commands, `design` (`enabled`, `designSystem`, `maxProductRounds`, from B.7), `qa.maxIterations: 3`, `run: { "parallel": 1, "worktreesDir": ".dw/worktrees", "install": null }` (keep the user's values in update mode), `docs.root: "docs"`. Validate it mentally against `workflow.schema.json` (all required keys, no extra keys).
 2. **`.claude/settings.json`**: start from `${CLAUDE_PLUGIN_ROOT}/reference/settings.template.json`, replace `{{remote}}`, `{{baseBranch}}`, `{{packageManager}}`; add the allow and deny rules of the adapter's **Allowlist** section (`${CLAUDE_PLUGIN_ROOT}/reference/forges/<forge.type>.md`, none if no adapter); append `Bash(<command>)` for every distinct non-null command in `apps[].commands` and `env`. When the design phase is disabled, drop the `Artifact` and `mcp__claude-artifacts__*` allow rules (keep the deny on `delete_artifact`). Merge with an existing file: keep its rules, add ours, deduplicate; never remove a user deny rule. Keep other keys untouched.
 3. **`CLAUDE.md`**: if it exists, keep it and add or refresh a `## dw workflow` section; otherwise create a short file. Content: one paragraph on the project, "Read `docs/INDEX.md` first", the dw commands, where config lives (`.claude/workflow.json`), and the key commands (env start, per-app test). No duplicated docs.
 4. **`docs/`** per `${CLAUDE_PLUGIN_ROOT}/reference/docs-conventions.md`, without overwriting existing files:
@@ -55,6 +55,7 @@ Collect facts; cite the file each fact comes from. Do not guess: unknown stays `
    - `conventions.md` from the lint/tsconfig/test setup and git history style (`git log --oneline -30`);
    - `glossary.md` (empty structure).
 5. Existing `docs/` that does not follow the conventions: do not move files; propose the changes and list them.
+6. **`.gitignore`**: add a `.dw/` line (the `/dw:run` worktrees and scratch files) if it is missing; same line in `.prettierignore` when that file exists. Create `.gitignore` if the repo has none.
 
 ## D. Gate
 
@@ -64,5 +65,5 @@ Present to the user, in this order: detected facts (with uncertain items flagged
 
 1. Create the Linear Project if the user chose "create" (team `linear.team`, approved name and description), then the labels (and states if possible). Report what was created, with the Project URL. If the Project name changed on creation (e.g. duplicate), update `linear.project` before writing the files.
 2. Write the files.
-3. Publish with `${CLAUDE_PLUGIN_ROOT}/reference/docs-pr.md`, branch `dw/bootstrap-<YYYY-MM-DD>`, title `chore: set up dw workflow`, paths `CLAUDE.md`, `.claude/workflow.json`, `.claude/settings.json`, `docs/`.
+3. Publish with `${CLAUDE_PLUGIN_ROOT}/reference/docs-pr.md`, branch `dw/bootstrap-<YYYY-MM-DD>`, title `chore: set up dw workflow`, paths `CLAUDE.md`, `.claude/workflow.json`, `.claude/settings.json`, `docs/`, `.gitignore` (and `.prettierignore` when touched).
 4. Final message: the PR to review and merge (until it is merged, `.claude/workflow.json` exists only on that branch and the other dw commands refuse to run), the Linear checklist if any state is missing, then "after merging: `git pull`, then `/dw:epic` to start a feature" (and, when the design phase is enabled, "`/dw:design` follows `/dw:epic`, before `/dw:spec`"). Notify with `node "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/notify.mjs" "dw: bootstrap done" "Review the dw bootstrap PR"`.

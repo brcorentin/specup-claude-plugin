@@ -34,13 +34,13 @@ Skip this section when the design phase is disabled or the ADRs define no user i
 
 ## D. Provisional config and Foundations — gate 4 (gate 3 without design)
 
-1. Write the provisional `.claude/workflow.json`: `language`, `linear` (with `linear.project` = the chosen Project, and `labels.designed` when the design phase is enabled), `forge`, `packageManager` and `monorepo.tool` from the approved ADRs, `env` from the ADRs (e.g. `docker compose up -d --wait`) or `null`, **`apps: []`**, `design` (from A.1, with `designSystem` = the URL returned in C bis, or the link given, or `null`), `qa.maxIterations: 3`, `docs.root: "docs"`. Write `.claude/settings.json` from `${CLAUDE_PLUGIN_ROOT}/reference/settings.template.json` (no app commands yet; drop the artifact allow rules if the design phase is disabled) and a short `CLAUDE.md` (points to `docs/INDEX.md`, dw commands). Show these three files, and the Project to create (name, description) or the existing one chosen, before writing anything (part of this gate).
+1. Write the provisional `.claude/workflow.json`: `language`, `linear` (with `linear.project` = the chosen Project, and `labels.designed` when the design phase is enabled), `forge`, `packageManager` and `monorepo.tool` from the approved ADRs, `env` from the ADRs (e.g. `docker compose up -d --wait`) or `null`, **`apps: []`**, `design` (from A.1, with `designSystem` = the URL returned in C bis, or the link given, or `null`), `qa.maxIterations: 3`, `run: { "parallel": 1, "worktreesDir": ".dw/worktrees", "install": null }`, `docs.root: "docs"`. Add a `.dw/` line to `.gitignore` (create the file if needed). Write `.claude/settings.json` from `${CLAUDE_PLUGIN_ROOT}/reference/settings.template.json` (no app commands yet; drop the artifact allow rules if the design phase is disabled) and a short `CLAUDE.md` (points to `docs/INDEX.md`, dw commands). Show these three files, and the Project to create (name, description) or the existing one chosen, before writing anything (part of this gate).
 2. Create the Linear Project if the user chose "create" (report its URL), then the labels.
 3. Spawn `dw:em` with `mode: foundations` and `project: <linear.project>`. With a foundations design, the em reads `docs/design/<project-slug>.md` and adds the design-driven tickets (tokens and theme, app shell, base components, home empty state) with their Design sections. Relay until `draft_ready` (story and tickets in that Project, in Backlog with blocked-by relations, `docs/specs/<project-slug>.md`). Gate. Wait for `done` (tickets in `todo`).
 
 ## E. Publish
 
-- **Remote base branch exists**: `${CLAUDE_PLUGIN_ROOT}/reference/docs-pr.md` with branch `dw/bootstrap-<YYYY-MM-DD>`, title `chore: set up dw workflow and foundations plan`, paths `CLAUDE.md`, `.claude/`, `docs/` (the foundations design in `docs/design/` travels with it). The user merges it before `/dw:run`.
+- **Remote base branch exists**: `${CLAUDE_PLUGIN_ROOT}/reference/docs-pr.md` with branch `dw/bootstrap-<YYYY-MM-DD>`, title `chore: set up dw workflow and foundations plan`, paths `CLAUDE.md`, `.claude/`, `docs/`, `.gitignore` (the foundations design in `docs/design/` travels with it). The user merges it before `/dw:run`.
 - **Remote is empty** (no base branch): there is nothing to open a PR against. Create the initial commit locally on `<baseBranch>` (`git switch -c <baseBranch>` if needed, add the same paths plus `.gitignore`/`README.md` if present, commit `chore: initial dw setup`). Do **not** push it: the guard hook forbids pushing to the base branch. Ask the user to push it themselves from their own terminal: `git push -u <remote> <baseBranch>`.
 
 ## F. Wrap up
@@ -48,7 +48,7 @@ Skip this section when the design phase is disabled or the ADRs define no user i
 Tell the user, in order:
 1. Merge the PR (or push the initial commit), then `git pull`.
 2. Complete the Linear checklist if states are missing.
-3. Run `/dw:run` to build the Foundations tickets one by one; review and merge each PR.
+3. Run `/dw:run` to build the Foundations tickets one by one (`run.parallel` stays at 1 until the Foundations are merged: they all touch the same files); review and merge each PR.
 4. When the Foundations Project is merged, run `/dw:bootstrap` again: it switches to existing-repo mode and fills `apps[]`, commands and module docs.
 
 When starting the first feature, `/dw:epic` creates its own Project and offers to make it the new `linear.project`; with the design phase enabled, `/dw:design` then designs its screens before `/dw:spec`.

@@ -318,6 +318,33 @@
         }
       }
     },
+    "run": {
+      "type": "object",
+      "description": "How /dw:run schedules tickets. Optional: absent = one ticket at a time in the main checkout.",
+      "additionalProperties": false,
+      "properties": {
+        "parallel": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4,
+          "default": 1,
+          "description": "Max tickets built at once, each in its own git worktree. 1 = today's sequential behaviour, no worktree."
+        },
+        "worktreesDir": {
+          "type": "string",
+          "default": ".dw/worktrees",
+          "description": "Folder of the per-ticket worktrees, from the repo root. Gitignored by /dw:bootstrap."
+        },
+        "install": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "description": "Install command run in a fresh worktree before verification. null = derived from packageManager (pnpm install --frozen-lockfile, npm ci, yarn install --immutable, bun install --frozen-lockfile)."
+        }
+      }
+    },
     "docs": {
       "type": "object",
       "required": [

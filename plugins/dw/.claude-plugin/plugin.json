@@ -1,8 +1,8 @@
 {
   "name": "dw",
   "displayName": "dw — dev workflow",
-  "version": "0.2.0",
-  "description": "Multi-agent development workflow: product discovery, Claude Design phase (canvas validated by product and user), technical specs, sequential dev/QA loop on Linear tickets with design conformity, PRs through a pluggable forge, and agent-oriented docs.",
+  "version": "0.3.0",
+  "description": "Multi-agent development workflow: product discovery, Claude Design phase (canvas validated by product and user), technical specs, dev/QA loop on Linear tickets (sequential or in parallel lanes on git worktrees) with design conformity, PRs through a pluggable forge, and agent-oriented docs.",
   "author": {
     "name": "Corentin Bras"
   },
